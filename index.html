@@ -2192,7 +2192,6 @@ $("wishInput").addEventListener("focus",function(){
   setTimeout(function(){
     $("wishInput").scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
   },380);});
-var wishSent=false;
 $("wishForm").addEventListener("submit",function(e){e.preventDefault();
   var wish=$("wishInput").value.trim();
   if(!wish){$("wishInput").focus();
@@ -2201,23 +2200,9 @@ $("wishForm").addEventListener("submit",function(e){e.preventDefault();
   $("wishQuote").textContent="“"+wish+"”";
   var fm=$("finalMsg");fm.classList.add("show");shower();flowerRain();
   setTimeout(function(){fm.scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});},250);
-  if(wishSent)return;
-  wishSent=true;
-  try{
-    fetch("https://formsubmit.co/ajax/Zonainbinshahid@gmail.com",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({
-        name:"Kaifii",
-        wish:wish,
-        message:"Meri birthday wish: "+wish,
-        _subject:"Kaifii ki birthday wish",
-        _template:"table",
-        _captcha:"false"
-      }),
-      keepalive:true
-    }).catch(function(){});
-  }catch(err){}});
+  var waUrl="https://wa.me/923157687252?text="+encodeURIComponent("Meri birthday wish: "+wish);
+  var opened=window.open(waUrl,"_blank");
+  if(!opened){window.location.href=waUrl;}});
 $("finaleBtn").addEventListener("click",function(){shower();flowerRain();});
 
 
