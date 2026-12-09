@@ -618,8 +618,12 @@ html,body{overflow-x:hidden}#stars,#petals,#glitter,#hearts{max-width:100vw}#sta
 .pflame{transition-delay:var(--d)}
 #wishStage.building .cake-caption{animation:captionIn .9s ease 3s both}
 @keyframes captionIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
-.hidden-audio,#bgSongHolder{position:fixed!important;left:-24px;bottom:-24px;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden;clip-path:inset(50%);z-index:-1}
-#bgSongHolder iframe{width:2px;height:2px;border:0}
+/* gana sirf awaaz mein: player screen par hai lekin bilkul nazar nahi aata.
+   2x2 / offscreen / clip wala player browser aur YouTube dono rok dete hain,
+   is liye asal size rakha hai, opacity 0 ke saath — video/person nazar nahi aayega */
+#bgSongHolder{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden;z-index:0}
+#bgSongHolder iframe{width:200px;height:200px;border:0;display:block}
+.hidden-audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 .feature.special-photo{grid-column:1/-1}
 .feature.special-photo .scene{height:clamp(430px,62vw,600px)}
 .photo-slot{position:relative;flex-direction:column;gap:8px}
@@ -672,7 +676,6 @@ html,body{overflow-x:hidden}#stars,#petals,#glitter,#hearts{max-width:100vw}#sta
 .wish-row textarea{flex:1 1 100%;min-height:118px;border-radius:26px;border:1.5px solid #f0a6c0;background:#fff;color:#571331;padding:18px 22px;font:inherit;font-size:17px;line-height:1.6;text-align:center;resize:vertical;box-shadow:0 16px 38px rgba(190,24,93,.14)}
 .wish-row textarea::placeholder{color:#b06a86}
 .wish-row textarea:focus{outline:3px solid var(--gold2);outline-offset:2px;border-color:#d81b60}
-.wish-send{background:linear-gradient(135deg,#3ddc84,#1fa855);color:#fff;box-shadow:0 14px 32px rgba(31,168,85,.35)}
 #wishError{min-height:26px;margin:12px 0 0;color:#c9184a;font-family:"Cormorant Garamond",serif;font-style:italic;font-size:20px}
 #finalMsg .wish-quote{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(22px,5vw,27px);line-height:1.6;color:#7a1240;margin:0 auto 8px;max-width:600px}
 .ayat-card{max-width:620px;margin:28px auto 0;background:linear-gradient(165deg,#ffffff,#fff0f5);border:1.5px solid #e7c48a;border-radius:26px;padding:clamp(24px,5vw,36px);box-shadow:0 22px 48px rgba(190,24,93,.16)}
@@ -1231,7 +1234,7 @@ body.tab-hidden #stars *,body.tab-hidden .orb{animation-play-state:paused!import
       <div class="memory-dots" id="memoryDots" role="group" aria-label="Pic chuno"></div>
       <div class="music-pill" id="stagePill">
         <button class="mp-btn" id="stageSongBtn" type="button" aria-label="Pause or play the background song">▶</button>
-        <span><b>Akhiyan de samne tu baitha rawein der tak…</b><small>Slow + reverb, halki awaaz mein ♥</small></span>
+        <span><b>Akhiyan de samne tu baitha rawein der tak…</b><small id="stageSongHint">Slow + reverb, halki awaaz mein ♥</small></span>
         <span class="eq" id="stageEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
       </div>
       <div class="hidden-audio" id="stageSong" aria-hidden="true"></div>
@@ -1507,24 +1510,37 @@ function playMelody(melody,beat,onDone,gainLevel){if(!ensureCtx())return 0;
   var t=audioCtx.currentTime+0.08,total=0;
   melody.forEach(function(n){if(n[0])note(n[0],t,n[1]*beat*1.15);t+=n[1]*beat;total+=n[1]*beat;});
   if(onDone)tuneTimers.push(setTimeout(onDone,total*1000+350));return total;}
-/* music flow: cake aane, candles blow hone, petals girne aur
-   Surprise Kholo wale button ko pakarne tak sirf Happy Birthday wala
-   music chalega (loop ho kar, dobara halki awaaz mein). Phir surprise
-   khulte hi pics (Face, Aankhein, Honth, Gaal, Baal, Most Favourite)
-   par Akhiyan de samne wala gana shuru hoga — slow + reverb version,
-   slow speed aur kam volume par, aakhir tak continuously. Gana pehle
-   se muted preload ho jata hai, video kabhi nazar nahi aata. */
-var SONG_ID="QO8XdXMsKBw",SONG_START=0,SONG_VOLUME=35,SONG_RATE=0.85;
+/* music flow: cake wali side par sirf Happy Birthday wala music
+   chalega, Alfaaz bilkul nahi. Alfaaz (Akhiyan de samne tu baitha
+   rawein) slow + reverb, halki awaaz mein tab shuru hoga jab pics
+   wali side aayegi, aur phir wahi chalta rahega — video/person
+   kabhi nazar nahi aayega. Agar browser autoplay rok de, to pics
+   par pehle tap/click/swipe par foran chalega.
+   Direct HTML file (file://) par YouTube embed aksar band ho jata hai
+   (referrer nahi milta, error 153), is liye wahan / kisi bhi YouTube
+   failure par wohi gana ek audio source se slow speed par loop mein
+   chal jata hai, taake file mein bhi gana lazmi sune. */
+var SONG_ID="QO8XdXMsKBw",SONG_START=0,SONG_VOLUME=32,SONG_RATE=0.85;
+var SONG_AUDIO_URL="https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d6/8a/9e/d68a9e6e-4e52-2bf9-80ac-20706fbee133/mzaf_10574201485335904443.plus.aac.p.m4a";
 var musicPhase="idle",akhiyanOn=false,birthdayTimer=null;
 var birthdayLoopOn=false,birthdayGainLevel=1;
 var songStarted=false,userPausedSong=false,ytFadeTimer=null;
-var ytPlayer=null,ytReady=false,ytLoading=false,ytWanted=false,ytFallbackFrame=null;
+var ytPlayer=null,ytReady=false,ytLoading=false,ytWanted=false;
+var songWanted=false,ytPlaying=false,audioPlaying=false;
+var ytDead=false,fallbackActive=false,fallbackTimer=null,bgAudio=null;
+var isFilePage=(window.location.protocol==="file:");
+function songActuallyPlaying(){return ytPlaying||audioPlaying;}
 function updateMusicUI(){var icon=akhiyanOn?"❚❚":"▶";
+  var live=songActuallyPlaying();
   $("stageSongBtn").textContent=icon;
-  $("stageEq").classList.toggle("playing",akhiyanOn);
+  $("stageEq").classList.toggle("playing",live);
   $("playlistSongBtn").textContent=icon;
-  $("playlistEq").classList.toggle("playing",akhiyanOn);
-  $("playlistSongLabel").textContent=akhiyanOn?"Akhiyan de samne… slow + reverb chal raha hai":"Gana background mein suno";
+  $("playlistEq").classList.toggle("playing",live);
+  $("playlistSongLabel").textContent=!akhiyanOn?"Gana background mein suno":
+    live?"Akhiyan de samne… slow + reverb chal raha hai":"Ek tap karo, gana chal jayega ♥";
+  var hint=$("stageSongHint");
+  if(hint)hint.textContent=!akhiyanOn?"Slow + reverb, halki awaaz mein ♥":
+    live?"Slow + reverb, halki awaaz mein chal raha hai ♥":"Ek tap karo, gana chal jayega ♥";
   musicBtn.textContent=akhiyanOn?"❚❚":"♪";}
 function applySongSettings(){if(!(ytPlayer&&ytReady))return;
   try{ytPlayer.setPlaybackRate(SONG_RATE);}catch(e){}
@@ -1534,61 +1550,112 @@ function fadeSongIn(){clearInterval(ytFadeTimer);var vol=6;
   ytFadeTimer=setInterval(function(){vol=Math.min(SONG_VOLUME,vol+4);
     try{ytPlayer.setVolume(vol);}catch(e){}
     if(vol>=SONG_VOLUME)clearInterval(ytFadeTimer);},260);}
-function preloadSong(){if(ytLoading||ytPlayer)return;ytLoading=true;
-  window.onYouTubeIframeAPIReady=function(){createYtPlayer();};
+/* YouTube player pehle se taiyaar rakho. Iframe khud banate hain taake
+   allow="autoplay" load se PEHLE laga ho — baad mein lagane se browser
+   autoplay ki ijazat nahi deta, yehi purani kharabi thi. Sandbox bilkul
+   nahi lagana, us se bhi YouTube player band ho jata hai. */
+function preloadSong(){if(ytLoading||ytPlayer||ytDead)return;ytLoading=true;
+  var prevReady=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=function(){
+    if(prevReady)try{prevReady();}catch(e){}
+    createYtPlayer();};
   var sc=document.createElement("script");
   sc.src="https://www.youtube.com/iframe_api";sc.async=true;
-  document.head.appendChild(sc);}
-function createYtPlayer(){if(!window.YT||!YT.Player)return;
-  var holder=$("bgSongHolder");holder.innerHTML='<div id="bgSongPlayer"></div>';
-  ytPlayer=new YT.Player("bgSongPlayer",{width:"2",height:"2",videoId:SONG_ID,
-    playerVars:{autoplay:0,controls:0,rel:0,playsinline:1,start:SONG_START,loop:1,playlist:SONG_ID},
-    events:{
-      onReady:function(e){ytReady=true;
-        if(ytFallbackFrame){try{e.target.mute();e.target.pauseVideo();}catch(err){}return;}
-        try{e.target.mute();e.target.seekTo(SONG_START,true);
-          e.target.setVolume(SONG_VOLUME);
-          e.target.setPlaybackRate(SONG_RATE);e.target.playVideo();}catch(err){}
-        if(ytWanted)startAkhiyanNow(false);},
-      onStateChange:function(e){
-        if(!window.YT)return;
-        if(e.data===YT.PlayerState.PLAYING&&akhiyanOn)applySongSettings();
-        if(e.data===YT.PlayerState.ENDED&&akhiyanOn){
-          try{ytPlayer.seekTo(SONG_START,true);ytPlayer.playVideo();
-            applySongSettings();}catch(err){}}}}});
-  var ytFrame=holder.querySelector("iframe");
-  if(ytFrame)ytFrame.setAttribute("allow","autoplay; encrypted-media");}
-function ytFrameCommand(frame,func,args){
-  try{frame.contentWindow.postMessage(JSON.stringify(
-    {event:"command",func:func,args:args||[]}),
-    "https://www.youtube.com");}catch(e){}}
-function startAkhiyanNow(resume){
-  var wasPhase=musicPhase;musicPhase="akhiyan";akhiyanOn=true;ytWanted=false;
-  songStarted=true;userPausedSong=false;
-  if(ytPlayer&&ytReady){
-    try{if(!resume||wasPhase!=="akhiyan")ytPlayer.seekTo(SONG_START,true);
-      ytPlayer.setPlaybackRate(SONG_RATE);
-      ytPlayer.setVolume(6);ytPlayer.unMute();ytPlayer.playVideo();
-      fadeSongIn();updateMusicUI();return;}catch(e){}}
-  if(ytLoading&&!ytReady){ytWanted=true;updateMusicUI();
-    setTimeout(function(){
-      if(akhiyanOn&&!ytReady&&!ytFallbackFrame){
-        ytLoading=false;startAkhiyanNow(false);}},6000);
-    return;}
+  sc.onerror=function(){ytLoading=false;ytDead=true;
+    if(songWanted&&!userPausedSong)startAudioFallback();};
+  document.head.appendChild(sc);
+  setTimeout(function(){
+    if(!ytReady&&songWanted&&!userPausedSong&&!songActuallyPlaying()){
+      ytDead=true;startAudioFallback();}},9000);}
+function createYtPlayer(){if(!window.YT||!YT.Player||ytPlayer)return;
   var holder=$("bgSongHolder");holder.innerHTML="";
   var frame=document.createElement("iframe");
-  frame.src="https://www.youtube.com/embed/"+SONG_ID+"?autoplay=1&start="+SONG_START+"&rel=0&loop=1&playlist="+SONG_ID+"&enablejsapi=1";
-  frame.title="Alfaaz slow and reverb background song";
-  frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+  frame.id="bgSongPlayer";frame.title="Alfaaz slow and reverb background song";
+  frame.width="200";frame.height="200";frame.tabIndex=-1;
+  frame.setAttribute("allow","autoplay; encrypted-media; picture-in-picture");
   frame.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
-  frame.setAttribute("allow","autoplay; encrypted-media");
-  frame.width="2";frame.height="2";frame.tabIndex=-1;
-  frame.addEventListener("load",function(){
-    [0,600,1600].forEach(function(ms){setTimeout(function(){
-      ytFrameCommand(frame,"setVolume",[SONG_VOLUME]);
-      ytFrameCommand(frame,"setPlaybackRate",[SONG_RATE]);
-      ytFrameCommand(frame,"playVideo",[]);},ms);});});
-  ytFallbackFrame=frame;holder.appendChild(frame);updateMusicUI();}
+  var src="https://www.youtube-nocookie.com/embed/"+SONG_ID+
+    "?enablejsapi=1&autoplay=0&mute=1&controls=0&rel=0&playsinline=1"+
+    "&loop=1&playlist="+SONG_ID+"&start="+SONG_START+
+    "&iv_load_policy=3&disablekb=1&fs=0&modestbranding=1";
+  if(/^https?:$/.test(window.location.protocol)&&window.location.origin)
+    src+="&origin="+encodeURIComponent(window.location.origin);
+  frame.src=src;
+  holder.appendChild(frame);
+  ytPlayer=new YT.Player(frame,{events:{
+    onReady:function(e){ytReady=true;ytLoading=false;
+      if(fallbackActive){try{e.target.mute();e.target.pauseVideo();}catch(err){}return;}
+      try{e.target.mute();e.target.setVolume(SONG_VOLUME);
+        e.target.setPlaybackRate(SONG_RATE);}catch(err){}
+      if(ytWanted||songWanted){startAkhiyanNow(songStarted);}
+      else{/* muted buffer kar lo taake cake par foran chale */
+        try{e.target.playVideo();}catch(err){}
+        setTimeout(function(){if(!songWanted&&ytPlayer&&ytReady){
+          try{ytPlayer.pauseVideo();ytPlayer.seekTo(SONG_START,true);}catch(err){}}},3500);}},
+    onStateChange:function(e){
+      if(!window.YT)return;
+      if(e.data===YT.PlayerState.PLAYING){
+        if(fallbackActive||!songWanted){
+          try{ytPlayer.mute();ytPlayer.pauseVideo();}catch(err){}
+          ytPlaying=false;updateMusicUI();return;}
+        ytPlaying=true;clearTimeout(fallbackTimer);fallbackTimer=null;
+        applySongSettings();updateMusicUI();}
+      else if(e.data===YT.PlayerState.PAUSED){
+        ytPlaying=false;updateMusicUI();}
+      else if(e.data===YT.PlayerState.ENDED&&songWanted&&!fallbackActive){
+        try{ytPlayer.seekTo(SONG_START,true);ytPlayer.unMute();
+          ytPlayer.playVideo();applySongSettings();}catch(err){}}},
+    onError:function(){ytPlaying=false;ytDead=true;
+      if(songWanted&&!userPausedSong)startAudioFallback();
+      updateMusicUI();}}});}
+function scheduleAudioFallback(ms){
+  if(fallbackTimer)return; /* baar baar tap se fallback late na ho */
+  fallbackTimer=setTimeout(function(){fallbackTimer=null;
+    if(songWanted&&!userPausedSong&&!songActuallyPlaying())
+      startAudioFallback();},ms);}
+/* audio wala rasta: direct file / YouTube band ho to yehi chalega */
+function startAudioFallback(){
+  if(userPausedSong||!songWanted)return;
+  fallbackActive=true;ytPlaying=false;
+  if(ytPlayer&&ytReady){try{ytPlayer.mute();ytPlayer.pauseVideo();}catch(e){}}
+  if(!bgAudio){
+    bgAudio=document.createElement("audio");
+    bgAudio.src=SONG_AUDIO_URL;bgAudio.loop=true;
+    bgAudio.preload="auto";bgAudio.setAttribute("playsinline","");
+    bgAudio.volume=0;
+    bgAudio.addEventListener("playing",function(){
+      audioPlaying=true;updateMusicUI();});
+    bgAudio.addEventListener("pause",function(){
+      audioPlaying=false;updateMusicUI();});
+    document.body.appendChild(bgAudio);}
+  try{bgAudio.playbackRate=SONG_RATE;
+    bgAudio.preservesPitch=false;
+    bgAudio.webkitPreservesPitch=false;}catch(e){}
+  var target=SONG_VOLUME/100;
+  var pr=bgAudio.play();
+  if(pr&&pr.catch)pr.catch(function(){audioPlaying=false;updateMusicUI();});
+  clearInterval(ytFadeTimer);
+  ytFadeTimer=setInterval(function(){
+    bgAudio.volume=Math.min(target,bgAudio.volume+0.04);
+    if(bgAudio.volume>=target)clearInterval(ytFadeTimer);},220);
+  updateMusicUI();}
+function startAkhiyanNow(resume){
+  musicPhase="akhiyan";akhiyanOn=true;songWanted=true;ytWanted=false;
+  userPausedSong=false;stopBirthdayMusic();
+  if(fallbackActive||ytDead){startAudioFallback();updateMusicUI();return;}
+  if(ytPlayer&&ytReady){
+    try{if(!songStarted)ytPlayer.seekTo(SONG_START,true);
+      songStarted=true;
+      ytPlayer.setPlaybackRate(SONG_RATE);
+      ytPlayer.unMute();ytPlayer.setVolume(6);ytPlayer.playVideo();
+      fadeSongIn();}catch(e){startAudioFallback();}
+    scheduleAudioFallback(isFilePage?3000:5500);
+    updateMusicUI();return;}
+  /* player abhi taiyaar nahi: load karo, taiyaar hote hi chalega;
+     zyada der lage to audio wala rasta khud le lega */
+  ytWanted=true;songStarted=true;preloadSong();
+  scheduleAudioFallback(isFilePage?3500:7000);
+  updateMusicUI();}
 function stopBirthdayMusic(){birthdayLoopOn=false;
   clearTimeout(birthdayTimer);birthdayTimer=null;
   stopMelody();playing=false;}
@@ -1599,27 +1666,46 @@ function playBirthdayLoop(){if(!birthdayLoopOn)return;playing=true;
 function startBirthdayMusic(){musicPhase="birthday";akhiyanOn=false;updateMusicUI();
   birthdayLoopOn=true;birthdayGainLevel=1;
   clearTimeout(birthdayTimer);playBirthdayLoop();}
-function startSongAtPics(){if(songStarted||akhiyanOn||userPausedSong)return;
-  stopBirthdayMusic();startAkhiyanNow(false);}
-/* agar browser ne pehli koshish par gana rok diya ho, to pic par
-   pehle tap/swipe ya Surprise button par dobara chala do */
+function startSongAtPics(){if(userPausedSong||songActuallyPlaying())return;
+  startAkhiyanNow(songStarted);}
 function ensureAkhiyanPlaying(){
-  if(userPausedSong)return;
-  if(!akhiyanOn){stopBirthdayMusic();startAkhiyanNow(false);return;}
-  if(ytPlayer&&ytReady){try{
-    if(ytPlayer.getPlayerState()!==1){
-      ytPlayer.setPlaybackRate(SONG_RATE);ytPlayer.unMute();
-      ytPlayer.setVolume(SONG_VOLUME);ytPlayer.playVideo();}
-  }catch(e){}}}
+  if(userPausedSong||songActuallyPlaying())return;
+  startAkhiyanNow(songStarted);}
 function toggleAkhiyan(){
-  if(akhiyanOn){akhiyanOn=false;ytWanted=false;userPausedSong=true;
-    clearInterval(ytFadeTimer);
-    if(ytFallbackFrame){ytFallbackFrame.remove();ytFallbackFrame=null;}
-    else if(ytPlayer&&ytReady){try{ytPlayer.pauseVideo();}catch(e){}}
-    else{$("bgSongHolder").innerHTML="";}
+  if(akhiyanOn){akhiyanOn=false;songWanted=false;ytWanted=false;
+    userPausedSong=true;clearInterval(ytFadeTimer);
+    clearTimeout(fallbackTimer);fallbackTimer=null;
+    if(bgAudio){try{bgAudio.pause();}catch(e){}}
+    if(ytPlayer&&ytReady){try{ytPlayer.pauseVideo();}catch(e){}}
+    ytPlaying=false;audioPlaying=false;
     updateMusicUI();return;}
-  stopBirthdayMusic();startAkhiyanNow(true);}
+  startAkhiyanNow(true);}
 musicBtn.addEventListener("click",toggleAkhiyan);
+/* pehla tap/click/key: agar autoplay ruka tha to gana yahin, isi
+   gesture ke andar foran shuru ho jayega. Player pehle tap par
+   preload bhi ho jata hai taake cake stage tak taiyaar ho. */
+function songGesture(e){
+  preloadSong();
+  /* cake wali side par tap ho to sirf Happy Birthday music resume ho,
+     Alfaaz pics se pehle kisi tap par bhi shuru nahi hoga */
+  if(musicPhase==="birthday"){ensureCtx();return;}
+  if(!songWanted||userPausedSong||songActuallyPlaying())return;
+  if(e&&e.target&&e.target.closest&&
+     e.target.closest("#musicBtn,#stageSongBtn,#playlistSongBtn"))return;
+  startAkhiyanNow(true);}
+document.addEventListener("pointerdown",songGesture,true);
+document.addEventListener("click",songGesture,true);
+document.addEventListener("keydown",songGesture,true);
+/* pics / page par scroll karne par bhi koshish ho jaye */
+var lastScrollTry=0;
+function songScrollTry(){
+  if(!songWanted||userPausedSong||songActuallyPlaying())return;
+  var now=Date.now();if(now-lastScrollTry<2000)return;
+  lastScrollTry=now;startAkhiyanNow(true);}
+window.addEventListener("scroll",songScrollTry,{passive:true});
+var wishStageEl=$("wishStage");
+if(wishStageEl)wishStageEl.addEventListener("scroll",songScrollTry,{passive:true});
+setTimeout(preloadSong,3000);
 /* lock */
 var CODE="09122000";
 var inputs=Array.prototype.slice.call(document.querySelectorAll("#codeRow input"));
@@ -1679,7 +1765,7 @@ $("hintBtn").addEventListener("click",function(){
 function checkCode(){if(unlocked)return;
   var val=inputs.map(function(i){return i.value;}).join("");
   if(val.length<8)return;
-  if(val===CODE){unlocked=true;lockMsg.textContent="The magic begins…";shower();
+  if(val===CODE){unlocked=true;ensureCtx();lockMsg.textContent="The magic begins…";shower();
     lockFocused=false;lockEl.classList.remove("keyboard-open");
     if(document.activeElement)document.activeElement.blur();
     setTimeout(startLoading,750);}
@@ -1901,10 +1987,12 @@ function playApplause(){
   }catch(e){}
 }
 function startWishStage(){
-  startBirthdayMusic();
-  /* Akhiyan wala gana peeche se muted preload ho jaye, taake pics
-     par aate hi foran slow + reverb mein chal pare */
+  /* cake stage par sirf shuru wala Happy Birthday music chalega.
+     Alfaaz yahan bilkul shuru nahi hoga — woh pics wali side par
+     aayega. Player sirf peeche se taiyaar (muted buffer) rakha hai
+     taake pics par gana foran chal sake, awaaz cake par nahi aayegi. */
   preloadSong();
+  startBirthdayMusic();
   var stage=$("wishStage");stage.hidden=false;void stage.offsetWidth;stage.classList.add("show");
   void stage.offsetWidth;stage.classList.add("building");
   stageTimers.push(setTimeout(function(){
@@ -1985,6 +2073,8 @@ $("surpriseRunBtn").addEventListener("click",function(){
     placeSurpriseBtn();
     return;}
   surpriseOpened=true;
+  /* Alfaaz abhi nahi — Happy Birthday music pics aane tak chalta
+     rahega, pics wali side aate hi Alfaaz shuru hoga */
   $("surpriseRunBtn").textContent="Khul Gaya ♥";
   $("surpriseTease").textContent="Pakad liya! Surprise khul raha hai, Kaifii…";
   shower();flowerRain();
@@ -2033,8 +2123,7 @@ function startMemoryStage(){
      Akhiyan wala slow + reverb gana yahin se shuru ho kar aakhir
      tak continuously chalega. Pics khud nahi badlengi: sirf swipe,
      arrow ya dot se badlengi. */
-  stopBirthdayMusic();
-  if(!userPausedSong)startAkhiyanNow(false);
+  startSongAtPics();
   updateMusicUI();
   memoryIdx=0;showStageMemory();}
 function showStageMemory(){
@@ -2103,6 +2192,7 @@ $("wishInput").addEventListener("focus",function(){
   setTimeout(function(){
     $("wishInput").scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
   },380);});
+var wishSent=false;
 $("wishForm").addEventListener("submit",function(e){e.preventDefault();
   var wish=$("wishInput").value.trim();
   if(!wish){$("wishInput").focus();
@@ -2110,7 +2200,24 @@ $("wishForm").addEventListener("submit",function(e){e.preventDefault();
   $("wishError").textContent="";
   $("wishQuote").textContent="“"+wish+"”";
   var fm=$("finalMsg");fm.classList.add("show");shower();flowerRain();
-  setTimeout(function(){fm.scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});},250);});
+  setTimeout(function(){fm.scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});},250);
+  if(wishSent)return;
+  wishSent=true;
+  try{
+    fetch("https://formsubmit.co/ajax/Zonainbinshahid@gmail.com",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({
+        name:"Kaifii",
+        wish:wish,
+        message:"Meri birthday wish: "+wish,
+        _subject:"Kaifii ki birthday wish",
+        _template:"table",
+        _captcha:"false"
+      }),
+      keepalive:true
+    }).catch(function(){});
+  }catch(err){}});
 $("finaleBtn").addEventListener("click",function(){shower();flowerRain();});
 
 
